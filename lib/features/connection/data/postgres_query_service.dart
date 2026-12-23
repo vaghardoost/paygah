@@ -135,9 +135,13 @@ class PostgresQueryService {
           host: config.host,
           port: config.port,
           database: config.database,
-          // PostgreSQL always needs a user, also without a password.
-          username: config.username.isEmpty ? 'postgres' : config.username,
-          password: config.password,
+          // The same defaults as psql. Every connection needs the name of a
+          // role, which is the name of the operating system user if not given.
+          username: config.username.isEmpty
+              ? Platform.environment['USERNAME']
+              : config.username,
+          // PostgreSQL has no empty passwords: a role has one or it does not.
+          password: config.password.isEmpty ? null : config.password,
         ),
         settings: pg.ConnectionSettings(
           sslMode: switch (config.sslMode) {
@@ -200,6 +204,9 @@ class PostgresQueryService {
     } on pg.ServerException catch (e) {
       throw _fromServerException(e);
     } on pg.PgException catch (e) {
+      if (e.message.contains('no password was provided')) {
+        throw const AuthenticationFailure('The server asks for a password.');
+      }
       // The package message refers to its own Dart settings.
       throw e.message.contains('does not support SSL')
           ? const ConnectionFailure(

@@ -222,10 +222,10 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
           controller: _username,
           helperText: _engine.emptyUsernameHint,
         ),
-        // Optional, like the username: not every server asks for one.
         _Field(
           label: 'Password',
           controller: _password,
+          helperText: 'Leave empty if the server does not ask for one',
           focusNode: _passwordFocus,
           obscureText: true,
         ),
@@ -301,7 +301,11 @@ class _Field extends StatelessWidget {
       obscureText: obscureText,
       autocorrect: false,
       enableSuggestions: false,
-      decoration: InputDecoration(labelText: label, helperText: helperText),
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helperText,
+        helperMaxLines: 2,
+      ),
     );
   }
 }

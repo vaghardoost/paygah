@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,7 +35,7 @@ void main() {
     );
   });
 
-  test('connects as postgres without a username', () async {
+  test('uses the name of the Windows user without a username', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     // Only what is sent first matters here: nothing answers, so this fails.
     PostgresQueryService.connect(
@@ -50,9 +51,44 @@ void main() {
     ).ignore();
 
     final socket = await server.first;
-    final startupMessage = latin1.decode(await socket.first);
+    final startupMessage = utf8.decode(
+      await socket.first,
+      allowMalformed: true,
+    );
     socket.destroy();
-    expect(startupMessage, contains('user\u0000postgres\u0000'));
+    final user = Platform.environment['USERNAME'];
+    expect(startupMessage, contains('user\u0000$user\u0000'));
+  }, skip: Platform.isWindows ? false : 'Needs Windows');
+
+  test('reports a server that asks for a missing password', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final failure = expectLater(
+      PostgresQueryService.connect(
+        ConnectionConfig(
+          engine: DatabaseEngine.postgres,
+          host: '127.0.0.1',
+          port: server.port,
+          database: 'database',
+          username: 'username',
+          password: '',
+          sslMode: SslMode.disable,
+        ),
+      ),
+      throwsA(isA<AuthenticationFailure>()),
+    );
+
+    final socket = await server.first;
+    // Answer the startup message with a request for SCRAM authentication.
+    await StreamIterator(socket).moveNext();
+    const mechanisms = 'SCRAM-SHA-256\u0000\u0000';
+    socket.add([
+      ...ascii.encode('R'),
+      ...[0, 0, 0, 8 + mechanisms.length],
+      ...[0, 0, 0, 10],
+      ...ascii.encode(mechanisms),
+    ]);
+    await failure;
+    socket.destroy();
   });
 
   group(

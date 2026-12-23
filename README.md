@@ -28,8 +28,12 @@ were opened before, without their passwords, because the file is not encrypted.
 
 ## PostgreSQL notes
 
-- Without a username, the app connects as `postgres`: PostgreSQL always needs a
-  user, even if it does not ask for a password.
+- Every connection uses the name of a role. Without a username, the app uses the
+  name of your Windows user, like `psql`. This works only if the server has a
+  role with that name that may log in. The first role of a server is often named
+  `postgres`; enter that name to use it.
+- Without a password, the app connects only if the server does not ask for one,
+  which depends on its `pg_hba.conf`.
 
 ## SQL Server notes
 
