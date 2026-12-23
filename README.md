@@ -17,6 +17,18 @@ flutter test
 flutter run -d windows
 ```
 
+On macOS, use `flutter run -d macos`. The app runs in a sandbox there, which
+blocks connections with "Operation not permitted" unless both
+`macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlements`
+contain:
+
+```xml
+<key>com.apple.security.network.client</key>
+<true/>
+```
+
+SQL Server is only set up for Windows.
+
 The first build needs internet access: the `sqlite3` package downloads the
 SQLite library that is bundled with the app.
 
@@ -25,11 +37,12 @@ SQLite library that is bundled with the app.
 The app keeps its own data in one SQLite file,
 `%APPDATA%\com.vaghardoost\paygah\paygah.db`. It holds the connections that
 were opened before, without their passwords, because the file is not encrypted.
+On macOS the file is in the container of the app, in `~/Library/Containers`.
 
 ## PostgreSQL notes
 
 - Every connection uses the name of a role. Without a username, the app uses the
-  name of your Windows user, like `psql`. This works only if the server has a
+  name of your computer user, like `psql`. This works only if the server has a
   role with that name that may log in. The first role of a server is often named
   `postgres`; enter that name to use it.
 - Without a password, the app connects only if the server does not ask for one,

@@ -35,7 +35,7 @@ void main() {
     );
   });
 
-  test('uses the name of the Windows user without a username', () async {
+  test('uses the name of the computer user without a username', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     // Only what is sent first matters here: nothing answers, so this fails.
     PostgresQueryService.connect(
@@ -56,9 +56,9 @@ void main() {
       allowMalformed: true,
     );
     socket.destroy();
-    final user = Platform.environment['USERNAME'];
+    final user = environment[Platform.isWindows ? 'USERNAME' : 'USER'];
     expect(startupMessage, contains('user\u0000$user\u0000'));
-  }, skip: Platform.isWindows ? false : 'Needs Windows');
+  });
 
   test('reports a server that asks for a missing password', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);

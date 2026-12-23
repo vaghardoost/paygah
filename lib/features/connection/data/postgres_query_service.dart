@@ -138,7 +138,7 @@ class PostgresQueryService {
           // The same defaults as psql. Every connection needs the name of a
           // role, which is the name of the operating system user if not given.
           username: config.username.isEmpty
-              ? Platform.environment['USERNAME']
+              ? Platform.environment[Platform.isWindows ? 'USERNAME' : 'USER']
               : config.username,
           // PostgreSQL has no empty passwords: a role has one or it does not.
           password: config.password.isEmpty ? null : config.password,

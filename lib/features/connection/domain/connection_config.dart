@@ -12,7 +12,7 @@ enum DatabaseEngine {
   postgres(
     'PostgreSQL',
     defaultPort: 5432,
-    emptyUsernameHint: 'Leave empty to use your Windows user name as the role',
+    emptyUsernameHint: 'Leave empty to use your computer user name as the role',
     sslModes: SslMode.values,
   ),
 
