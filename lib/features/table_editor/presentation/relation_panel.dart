@@ -277,7 +277,7 @@ class _RelationTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.only(left: 13, right: 12),
           decoration: BoxDecoration(
-            color: isSelected ? colors.surface : null,
+            color: isSelected ? colors.secondaryContainer : null,
             border: Border(
               left: BorderSide(
                 width: 3,

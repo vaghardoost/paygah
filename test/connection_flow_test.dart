@@ -112,7 +112,7 @@ void main() {
     expect(find.text('SQL Server · localhost:1433'), findsOneWidget);
   });
 
-  testWidgets('opens a saved connection with only its password', (
+  testWidgets('asks for the password if it was not saved', (
     tester,
   ) async {
     repository.profiles.add(
@@ -140,6 +140,41 @@ void main() {
     expect(config.username, 'bob');
     expect(config.password, 'secret');
     expect(config.sslMode, SslMode.disable);
+  });
+
+  testWidgets('fills in the username and password of the last login', (
+    tester,
+  ) async {
+    await pumpApp(tester, driver, repository);
+    await fillForm(tester);
+    await tapAndSettle(tester, 'Connect');
+    await tapAndSettle(tester, 'Disconnect');
+
+    await tapAndSettle(tester, 'shop');
+    await tapAndSettle(tester, 'Connect');
+    expect(driver.connectedTo?.username, 'alice');
+    expect(driver.connectedTo?.password, 'secret');
+  });
+
+  testWidgets('does not save a login that failed', (tester) async {
+    driver.failure = const AuthenticationFailure('Wrong password');
+    await pumpApp(tester, driver, repository);
+    await fillForm(tester);
+    await tapAndSettle(tester, 'Connect');
+
+    expect(repository.profiles, isEmpty);
+  });
+
+  testWidgets('says when the saved password cannot be read', (tester) async {
+    await pumpApp(tester, driver, repository);
+    await fillForm(tester);
+    await tapAndSettle(tester, 'Connect');
+    await tapAndSettle(tester, 'Disconnect');
+
+    repository.failure = const StorageFailure('No access.');
+    await tapAndSettle(tester, 'shop');
+    expect(find.text('No access.'), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
   });
 
   testWidgets('goes back from a saved connection to an empty form', (

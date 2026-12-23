@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../../core/app_database.dart';
+import '../../../core/database_failure.dart';
 import '../domain/connection_config.dart';
 import '../domain/connection_repository.dart';
 
@@ -10,8 +14,8 @@ final connectionRepositoryProvider = FutureProvider<ConnectionRepository>(
       SqliteConnectionRepository(await ref.watch(appDatabaseProvider.future)),
 );
 
-/// Keeps the connections in SQLite, without their passwords: the file is not
-/// encrypted.
+/// Keeps the connections in SQLite, and their passwords in the protected
+/// storage of the operating system: the SQLite file is not encrypted.
 class SqliteConnectionRepository implements ConnectionRepository {
   SqliteConnectionRepository(this._database) {
     guardStorage(() => _database.execute(_createTable));
@@ -30,6 +34,16 @@ class SqliteConnectionRepository implements ConnectionRepository {
       PRIMARY KEY (engine, host, port, database, username)
     ) STRICT
   ''';
+
+  /// Encrypted for the current user: by DPAPI on Windows, in the keychain on
+  /// macOS.
+  static const _passwords = FlutterSecureStorage(
+    mOptions: MacOsOptions(
+      accountName: 'paygah',
+      // The other keychain needs a provisioning profile from Apple.
+      usesDataProtectionKeychain: false,
+    ),
+  );
 
   final Database _database;
 
@@ -54,21 +68,52 @@ class SqliteConnectionRepository implements ConnectionRepository {
   });
 
   @override
-  Future<void> save(ConnectionProfile profile) async => guardStorage(
-    () => _database.execute(
-      '''
-      INSERT OR REPLACE INTO connections
-        (engine, host, port, database, username, ssl_mode)
-      VALUES (?, ?, ?, ?, ?, ?)
-      ''',
-      [
-        profile.engine.name,
-        profile.host,
-        profile.port,
-        profile.database,
-        profile.username,
-        profile.sslMode.name,
-      ],
-    ),
-  );
+  Future<void> save(ConnectionConfig config) async {
+    guardStorage(
+      () => _database.execute(
+        '''
+        INSERT OR REPLACE INTO connections
+          (engine, host, port, database, username, ssl_mode)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ''',
+        [
+          config.engine.name,
+          config.host,
+          config.port,
+          config.database,
+          config.username,
+          config.sslMode.name,
+        ],
+      ),
+    );
+    final key = _passwordKey(config);
+    try {
+      if (config.password.isEmpty) {
+        await _passwords.delete(key: key);
+      } else {
+        await _passwords.write(key: key, value: config.password);
+      }
+    } on Exception {
+      // Without the exception, which can quote the stored passwords.
+      throw const StorageFailure('Could not save the password.');
+    }
+  }
+
+  @override
+  Future<String> getPassword(ConnectionProfile profile) async {
+    try {
+      return await _passwords.read(key: _passwordKey(profile)) ?? '';
+    } on Exception {
+      throw const StorageFailure('Could not read the saved password.');
+    }
+  }
+
+  /// Made of the same values as the primary key of the table.
+  static String _passwordKey(ConnectionProfile profile) => jsonEncode([
+    profile.engine.name,
+    profile.host,
+    profile.port,
+    profile.database,
+    profile.username,
+  ]);
 }

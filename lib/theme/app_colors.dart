@@ -11,24 +11,17 @@ abstract final class AppColors {
   static const navy = Color(0xFF1D3557);
 
   // Shades of the palette, for what its colors are too light or too dark for.
-  static const darkRed = Color(0xFFC9293A);
-  static const lightAqua = Color(0xFFCFE4E3);
-  static const slate = Color(0xFF55677D);
   static const lightSlate = Color(0xFF9FB3C8);
   static const night = Color(0xFF070D18);
   static const lightNight = Color(0xFF0A1220);
 
   // The palette has no color for success.
-  static const green = Color(0xFF2E7D32);
-  static const lightGreen = Color(0xFF81C784);
+  static const green = Color(0xFF81C784);
 }
 
 /// The counterparts of `error` and `onError`, which [ColorScheme] lacks.
 extension SuccessColors on ColorScheme {
-  Color get success => brightness == Brightness.light
-      ? AppColors.green
-      : AppColors.lightGreen;
+  Color get success => AppColors.green;
 
-  Color get onSuccess =>
-      brightness == Brightness.light ? Colors.white : Colors.black;
+  Color get onSuccess => AppColors.night;
 }

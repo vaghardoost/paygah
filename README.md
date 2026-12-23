@@ -34,6 +34,10 @@ contain:
 
 SQL Server is only set up for Windows.
 
+On Windows, `flutter_secure_storage` needs the C++ ATL component of Visual
+Studio, which the "Desktop development with C++" workload includes by default.
+If the build cannot find `atlstr.h`, add it in the Visual Studio Installer.
+
 The first build needs internet access: the `sqlite3` package downloads the
 SQLite library that is bundled with the app.
 
@@ -41,8 +45,13 @@ SQLite library that is bundled with the app.
 
 The app keeps its own data in one SQLite file,
 `%APPDATA%\com.vaghardoost\paygah\paygah.db`. It holds the connections that
-were opened before, without their passwords, because the file is not encrypted.
-On macOS the file is in the container of the app, in `~/Library/Containers`.
+were opened before. On macOS the file is in the container of the app, in
+`~/Library/Containers`.
+
+A connection is saved with its username and password after a successful login.
+The SQLite file is not encrypted, so the password is kept by
+`flutter_secure_storage` instead: on Windows in `flutter_secure_storage.dat` next
+to that file, encrypted for your Windows account, and on macOS in the keychain.
 
 ## PostgreSQL notes
 
@@ -74,7 +83,7 @@ On macOS the file is in the container of the app, in `~/Library/Containers`.
 ```
 lib/
   routing/         AppRouter with all paths, and one file per page
-  theme/           colors, the light theme, and the dark one of the entry page
+  theme/           colors and the dark theme
   base_widgets/    reusable widgets: AppButton, AppForm and AppLoadError
   core/            the SQLite database and failures, shared by all features
   features/

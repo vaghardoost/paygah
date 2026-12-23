@@ -16,9 +16,18 @@ class SavedConnections extends AsyncNotifier<List<ConnectionProfile>> {
     return repository.list();
   }
 
-  Future<void> save(ConnectionProfile profile) async {
+  Future<void> save(ConnectionConfig config) async {
     final repository = await ref.read(connectionRepositoryProvider.future);
-    await repository.save(profile);
-    ref.invalidateSelf();
+    try {
+      await repository.save(config);
+    } finally {
+      // Also after a failure: only the password may be missing.
+      ref.invalidateSelf();
+    }
+  }
+
+  Future<String> getPassword(ConnectionProfile profile) async {
+    final repository = await ref.read(connectionRepositoryProvider.future);
+    return repository.getPassword(profile);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -5,14 +6,19 @@ import 'package:paygah/core/database_failure.dart';
 import 'package:paygah/features/connection/data/sqlite_connection_repository.dart';
 import 'package:paygah/features/connection/domain/connection_config.dart';
 
-ConnectionConfig _config(String database, {SslMode sslMode = SslMode.require}) {
+ConnectionConfig _config(
+  String database, {
+  String username = 'alice',
+  String password = 'secret',
+  SslMode sslMode = SslMode.require,
+}) {
   return ConnectionConfig(
     engine: DatabaseEngine.postgres,
     host: 'localhost',
     port: 5432,
     database: database,
-    username: 'alice',
-    password: 'secret',
+    username: username,
+    password: password,
     sslMode: sslMode,
   );
 }
@@ -22,6 +28,7 @@ void main() {
   late SqliteConnectionRepository repository;
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     database = sqlite3.openInMemory();
     repository = SqliteConnectionRepository(database);
   });
@@ -54,7 +61,26 @@ void main() {
     expect(shop.sslMode, SslMode.disable);
   });
 
-  test('does not store the password', () async {
+  test('returns the password of each connection', () async {
+    await repository.save(_config('shop'));
+    await repository.save(_config('shop', username: 'bob', password: 'other'));
+
+    final [alice, bob] = await repository.list();
+    expect(await repository.getPassword(alice), 'secret');
+    expect(await repository.getPassword(bob), 'other');
+    expect(await repository.getPassword(_config('blog')), isEmpty);
+  });
+
+  test('replaces and removes the password', () async {
+    await repository.save(_config('shop'));
+    await repository.save(_config('shop', password: 'new'));
+    expect(await repository.getPassword(_config('shop')), 'new');
+
+    await repository.save(_config('shop', password: ''));
+    expect(await repository.getPassword(_config('shop')), isEmpty);
+  });
+
+  test('keeps the password out of the SQLite file', () async {
     await repository.save(_config('shop'));
 
     final [row] = database.select('SELECT * FROM connections');

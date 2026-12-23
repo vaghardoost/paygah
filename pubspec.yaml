@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
   go_router: ^18.2.1
   material_ui: ^1.1.0
   # Exactly this version: the SQL Server driver uses a class of the package that

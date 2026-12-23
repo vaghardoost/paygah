@@ -29,8 +29,8 @@ class RelationIcon extends StatelessWidget {
       ),
       RelationKind.foreignTable => _letter(
         'F',
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
+        colors.onSurfaceVariant,
+        colors.surface,
       ),
     };
   }

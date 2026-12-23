@@ -189,10 +189,12 @@ class _NavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(colorScheme: colors, textTheme: texts) = Theme.of(context);
-    final color = isSelected ? colors.onSurface : colors.onSurfaceVariant;
+    final color = isSelected
+        ? colors.onSecondaryContainer
+        : colors.onSurfaceVariant;
     const radius = BorderRadius.all(Radius.circular(8));
     final item = Material(
-      color: isSelected ? colors.surface : Colors.transparent,
+      color: isSelected ? colors.secondaryContainer : Colors.transparent,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,

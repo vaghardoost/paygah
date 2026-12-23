@@ -123,9 +123,15 @@ class FakeRepository implements ConnectionRepository {
   Future<List<ConnectionProfile>> list() async => [...profiles];
 
   @override
-  Future<void> save(ConnectionProfile profile) async {
+  Future<void> save(ConnectionConfig config) async {
     if (failure case final failure?) throw failure;
-    profiles.add(profile);
+    profiles.add(config);
+  }
+
+  @override
+  Future<String> getPassword(ConnectionProfile profile) async {
+    if (failure case final failure?) throw failure;
+    return profile is ConnectionConfig ? profile.password : '';
   }
 }
 

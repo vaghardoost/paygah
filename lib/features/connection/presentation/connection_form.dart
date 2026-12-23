@@ -11,7 +11,7 @@ import 'saved_connections.dart';
 
 enum _Action { test, connect }
 
-/// Tests and opens a connection, and saves it once it is open.
+/// Tests and opens a connection. Once it is open, saves it with its password.
 class ConnectionForm extends ConsumerStatefulWidget {
   const ConnectionForm({
     super.key,
@@ -19,8 +19,8 @@ class ConnectionForm extends ConsumerStatefulWidget {
     required this.onBusyChanged,
   });
 
-  /// The saved connection to open, which only needs its password. Null to add
-  /// a new one. Give the form a new key to change it.
+  /// The saved connection to open, whose values fill the form. Null to add a
+  /// new one. Give the form a new key to change it.
   final ConnectionProfile? profile;
 
   /// Called when the form starts and stops using the connection.
@@ -64,7 +64,29 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
     _database.text = profile.database;
     _username.text = profile.username;
     _sslMode = profile.sslMode;
-    _passwordFocus.requestFocus();
+    _fillPassword(profile);
+  }
+
+  Future<void> _fillPassword(ConnectionProfile profile) async {
+    var password = '';
+    String? message;
+    try {
+      password = await ref
+          .read(savedConnectionsProvider.notifier)
+          .getPassword(profile);
+    } on StorageFailure catch (failure) {
+      message = failure.message;
+    }
+    // Keep what the user typed in the meantime.
+    if (!mounted || _busy || _password.text.isNotEmpty) return;
+    if (password.isEmpty) _passwordFocus.requestFocus();
+    _password.text = password;
+    if (message != null) {
+      setState(() {
+        _status = AppButtonStatus.error;
+        _message = message;
+      });
+    }
   }
 
   @override
@@ -138,7 +160,8 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
             messenger.showSnackBar(
               SnackBar(
                 content: Text(
-                  'The connection is open but not saved. ${failure.message}',
+                  'The connection is open, but not everything was saved. '
+                  '${failure.message}',
                 ),
               ),
             );

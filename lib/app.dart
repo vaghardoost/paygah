@@ -13,8 +13,7 @@ class PaygahApp extends ConsumerWidget {
       title: 'Paygah',
       // It would cover the button at the top right.
       debugShowCheckedModeBanner: false,
-      // The connection page has its own theme, set in its route.
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
       routerConfig: ref.watch(appRouterProvider),
     );
   }
