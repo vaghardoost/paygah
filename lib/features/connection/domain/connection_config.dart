@@ -30,17 +30,14 @@ enum DatabaseEngine {
   final List<SslMode> sslModes;
 }
 
-/// Everything needed to open a connection.
-///
-/// Holds the password: do not log it, and do not add a `toString`.
-class ConnectionConfig {
-  const ConnectionConfig({
+/// Where and how to connect, without the password.
+class ConnectionProfile {
+  const ConnectionProfile({
     required this.engine,
     required this.host,
     required this.port,
     required this.database,
     required this.username,
-    required this.password,
     required this.sslMode,
   });
 
@@ -49,6 +46,22 @@ class ConnectionConfig {
   final int port;
   final String database;
   final String username;
-  final String password;
   final SslMode sslMode;
+}
+
+/// Everything needed to open a connection.
+///
+/// Holds the password: do not log it, and do not add a `toString`.
+class ConnectionConfig extends ConnectionProfile {
+  const ConnectionConfig({
+    required super.engine,
+    required super.host,
+    required super.port,
+    required super.database,
+    required super.username,
+    required this.password,
+    required super.sslMode,
+  });
+
+  final String password;
 }

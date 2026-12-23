@@ -25,3 +25,8 @@ final class AuthenticationFailure extends DatabaseFailure {
 final class QueryFailure extends DatabaseFailure {
   const QueryFailure(super.message);
 }
+
+/// The app could not read or write its own data.
+final class StorageFailure extends DatabaseFailure {
+  const StorageFailure(super.message);
+}

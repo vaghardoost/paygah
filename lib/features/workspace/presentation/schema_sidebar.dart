@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../base_widgets/app_button.dart';
+import '../../../theme/app_colors.dart';
 import '../../connection/presentation/connection_controller.dart';
 import 'schema_providers.dart';
 
@@ -11,41 +13,92 @@ class SchemaSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData(colorScheme: colors, textTheme: texts) = Theme.of(context);
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: Column(
-        children: [
-          ListTile(
-            title: Text(connection.database, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              '${connection.engine.label} · ${connection.host}',
-              overflow: TextOverflow.ellipsis,
+      color: colors.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                'Paygah',
+                style: texts.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
-            trailing: IconButton(
-              tooltip: 'Disconnect',
-              icon: const Icon(Icons.logout),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+              child: Text(
+                'SCHEMAS',
+                style: texts.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              child: _Names(
+                names: ref.watch(schemasProvider),
+                emptyText: 'No schemas',
+                onRetry: () => ref.invalidate(schemasProvider),
+                builder: (schemas) => ListView.builder(
+                  itemCount: schemas.length,
+                  itemBuilder: (context, index) => _SchemaTile(
+                    schemas[index],
+                    // Keeps the tile expanded when it is scrolled out of view.
+                    key: PageStorageKey(schemas[index]),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ConnectionCard(connection),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConnectionCard extends ConsumerWidget {
+  const _ConnectionCard(this.connection);
+
+  final ActiveConnection connection;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 8,
+                  color: Theme.of(context).colorScheme.success,
+                ),
+                Expanded(
+                  child: Text(
+                    'Connected to ${connection.host}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            AppButton(
+              label: 'Disconnect',
               onPressed: ref
                   .read(connectionControllerProvider.notifier)
                   .disconnect,
             ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: _Names(
-              names: ref.watch(schemasProvider),
-              emptyText: 'No schemas',
-              onRetry: () => ref.invalidate(schemasProvider),
-              builder: (schemas) => ListView.builder(
-                itemCount: schemas.length,
-                itemBuilder: (context, index) => _SchemaTile(
-                  schemas[index],
-                  // Keeps the tile expanded when it is scrolled out of view.
-                  key: PageStorageKey(schemas[index]),
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

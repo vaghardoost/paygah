@@ -2,7 +2,8 @@
 
 A desktop database manager for PostgreSQL and SQL Server, built with Flutter.
 
-So far it can test and open a connection, and list schemas and tables.
+So far it can test and open a connection, remember it for the next time, and
+list schemas and tables.
 
 ## Run
 
@@ -15,6 +16,15 @@ flutter analyze
 flutter test
 flutter run -d windows
 ```
+
+The first build needs internet access: the `sqlite3` package downloads the
+SQLite library that is bundled with the app.
+
+## App data
+
+The app keeps its own data in one SQLite file,
+`%APPDATA%\com.vaghardoost\paygah\paygah.db`. It holds the connections that
+were opened before, without their passwords, because the file is not encrypted.
 
 ## SQL Server notes
 
@@ -30,12 +40,13 @@ flutter run -d windows
 ```
 lib/
   routing/         AppRouter with all paths, and one file per page
-  theme/           colors and the light and dark themes
+  theme/           colors, the light theme, and the dark one of the entry page
   base_widgets/    reusable widgets: AppButton and AppForm
-  core/            failures shared by all features
+  core/            the SQLite database and failures, shared by all features
   features/
-    connection/    domain, PostgreSQL and SQL Server drivers, connection form
-    workspace/     main layout and the schema sidebar
+    connection/    domain, PostgreSQL and SQL Server drivers, saved
+                   connections, and the entry page with the connection form
+    workspace/     main layout, schema sidebar and overview
 ```
 
 PostgreSQL queries run in a background isolate, in `PostgresQueryService`. Its
@@ -43,5 +54,8 @@ tests need a server, and are skipped unless you set `PGHOST` (and `PGPORT`,
 `PGDATABASE`, `PGUSER` and `PGPASSWORD` if needed). They only read data.
 
 `DatabaseDriver`, in `features/connection/domain`, is the boundary to the
-databases. SQL and database packages are used only in
-`features/connection/data`.
+databases. Their SQL and packages are used only in `features/connection/data`.
+
+Data that the app has to remember belongs in SQLite: get the database from
+`appDatabaseProvider` in `core/app_database.dart`, and let the repository that
+uses a table create it, like `SqliteConnectionRepository`.

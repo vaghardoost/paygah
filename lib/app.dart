@@ -11,8 +11,8 @@ class PaygahApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Paygah',
+      // The connection page has its own theme, set in its route.
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
       routerConfig: ref.watch(appRouterProvider),
     );
   }
