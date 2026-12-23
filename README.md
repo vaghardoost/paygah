@@ -31,12 +31,17 @@ flutter run -d windows
 lib/
   routing/         AppRouter with all paths, and one file per page
   theme/           colors and the light and dark themes
+  base_widgets/    reusable widgets: AppButton and AppForm
   core/            failures shared by all features
   features/
     connection/    domain, PostgreSQL and SQL Server drivers, connection form
     workspace/     main layout and the schema sidebar
 ```
 
+PostgreSQL queries run in a background isolate, in `PostgresQueryService`. Its
+tests need a server, and are skipped unless you set `PGHOST` (and `PGPORT`,
+`PGDATABASE`, `PGUSER` and `PGPASSWORD` if needed). They only read data.
+
 `DatabaseDriver`, in `features/connection/domain`, is the boundary to the
-databases. SQL and database packages are used only by its implementations in
+databases. SQL and database packages are used only in
 `features/connection/data`.

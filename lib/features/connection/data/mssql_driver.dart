@@ -75,6 +75,7 @@ class MssqlDriver implements DatabaseDriver {
       rows: [
         for (final row in rows) [for (final column in columns) row[column]],
       ],
+      affectedRows: result['affected'] as int,
     );
   }
 

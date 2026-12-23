@@ -104,6 +104,11 @@ void main() {
 
     expect(find.text('Wrong password'), findsOneWidget);
     expect(find.text('Connect to a database'), findsOneWidget);
+
+    // The failure says nothing about the new password.
+    await tester.enterText(field('Password'), 'other');
+    await tester.pump();
+    expect(find.text('Wrong password'), findsNothing);
   });
 
   testWidgets('lists schemas and tables, and disconnects', (tester) async {
