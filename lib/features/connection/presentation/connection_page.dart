@@ -176,7 +176,6 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                     isExpanded: true,
                     decoration: InputDecoration(
                       labelText: 'SSL mode',
-                      border: const OutlineInputBorder(),
                       helperText: _sslMode == SslMode.disable
                           ? 'The password may be readable on the network.'
                           : null,
@@ -244,10 +243,7 @@ class _Field extends StatelessWidget {
       obscureText: obscureText,
       autocorrect: false,
       enableSuggestions: false,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: label),
     );
   }
 }

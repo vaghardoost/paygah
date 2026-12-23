@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:paygah/app.dart';
@@ -8,6 +9,9 @@ import 'package:paygah/features/connection/data/database_driver_provider.dart';
 import 'package:paygah/features/connection/domain/connection_config.dart';
 import 'package:paygah/features/connection/domain/database_driver.dart';
 import 'package:paygah/features/connection/domain/query_result.dart';
+import 'package:paygah/features/connection/presentation/connection_page.dart';
+import 'package:paygah/features/workspace/presentation/workspace_page.dart';
+import 'package:paygah/routing/app_router.dart';
 
 class _FakeDriver implements DatabaseDriver {
   DatabaseFailure? failure;
@@ -119,6 +123,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect to a database'), findsOneWidget);
     expect(driver.connectedTo, isNull);
+  });
+
+  testWidgets('only opens the workspace while connected', (tester) async {
+    await pumpApp(tester);
+    GoRouter.of(
+      tester.element(find.byType(ConnectionPage)),
+    ).go(AppRouter.workspace);
+    await tester.pumpAndSettle();
+    expect(find.byType(ConnectionPage), findsOneWidget);
+    expect(find.byType(WorkspacePage), findsNothing);
+
+    await fillForm(tester);
+    await tapAndSettle(tester, 'Connect');
+    GoRouter.of(
+      tester.element(find.byType(WorkspacePage)),
+    ).go(AppRouter.connection);
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkspacePage), findsOneWidget);
+    expect(find.byType(ConnectionPage), findsNothing);
   });
 
   testWidgets('SQL Server changes the port and hides unsupported SSL modes', (

@@ -61,7 +61,6 @@ class _SchemaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       dense: true,
-      shape: const Border(),
       leading: const Icon(Icons.folder_outlined),
       title: Text(schema, overflow: TextOverflow.ellipsis),
       children: [_TableList(schema)],

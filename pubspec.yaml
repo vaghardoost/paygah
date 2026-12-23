@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
   material_ui: ^1.1.0
   mssql_connection: ^3.1.0
   postgres: ^3.8.0

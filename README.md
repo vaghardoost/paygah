@@ -29,6 +29,8 @@ flutter run -d windows
 
 ```
 lib/
+  routing/         AppRouter with all paths, and one file per page
+  theme/           colors and the light and dark themes
   core/            failures shared by all features
   features/
     connection/    domain, PostgreSQL and SQL Server drivers, connection form
