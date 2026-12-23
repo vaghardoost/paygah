@@ -9,24 +9,34 @@ enum SslMode {
 }
 
 enum DatabaseEngine {
-  postgres('PostgreSQL', defaultPort: 5432, sslModes: SslMode.values),
+  postgres(
+    'PostgreSQL',
+    defaultPort: 5432,
+    emptyUsernameHint: 'Leave empty to connect as "postgres"',
+    sslModes: SslMode.values,
+  ),
 
   /// Has no [SslMode.verifyFull]: the SQL Server package cannot verify the
   /// server certificate.
   sqlServer(
     'SQL Server',
     defaultPort: 1433,
+    emptyUsernameHint: 'Leave empty to use your Windows account',
     sslModes: [SslMode.disable, SslMode.require],
   );
 
   const DatabaseEngine(
     this.label, {
     required this.defaultPort,
+    required this.emptyUsernameHint,
     required this.sslModes,
   });
 
   final String label;
   final int defaultPort;
+
+  /// Tells the user how the driver connects without a username.
+  final String emptyUsernameHint;
   final List<SslMode> sslModes;
 }
 
@@ -45,6 +55,8 @@ class ConnectionProfile {
   final String host;
   final int port;
   final String database;
+
+  /// Can be empty, see [DatabaseEngine.emptyUsernameHint].
   final String username;
   final SslMode sslMode;
 }
@@ -63,5 +75,6 @@ class ConnectionConfig extends ConnectionProfile {
     required super.sslMode,
   });
 
+  /// Can be empty, if the server does not ask for one.
   final String password;
 }

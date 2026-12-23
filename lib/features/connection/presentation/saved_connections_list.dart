@@ -71,6 +71,7 @@ class _ConnectionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSelected = this.onSelected;
+    final user = profile.username.isEmpty ? '' : '${profile.username}@';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -79,8 +80,7 @@ class _ConnectionTile extends StatelessWidget {
         leading: const Icon(Icons.storage_outlined),
         title: Text(profile.database, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '${profile.engine.label} · '
-          '${profile.username}@${profile.host}:${profile.port}',
+          '${profile.engine.label} · $user${profile.host}:${profile.port}',
           overflow: TextOverflow.ellipsis,
         ),
         trailing: const Icon(Icons.chevron_right),

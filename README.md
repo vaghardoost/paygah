@@ -26,10 +26,15 @@ The app keeps its own data in one SQLite file,
 `%APPDATA%\com.vaghardoost\paygah\paygah.db`. It holds the connections that
 were opened before, without their passwords, because the file is not encrypted.
 
+## PostgreSQL notes
+
+- Without a username, the app connects as `postgres`: PostgreSQL always needs a
+  user, even if it does not ask for a password.
+
 ## SQL Server notes
 
 - TCP/IP must be enabled on the server. For a named instance, enter its TCP port.
-- Only SQL Server logins (username and password) are supported.
+- Without a username, the app signs in with your Windows account.
 - SSL encrypts the connection, but `mssql_connection` cannot verify the server
   certificate. PostgreSQL supports both.
 - The FreeTDS DLLs of `mssql_connection` are copied next to the executable by

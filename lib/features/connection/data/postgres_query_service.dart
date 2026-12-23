@@ -135,7 +135,8 @@ class PostgresQueryService {
           host: config.host,
           port: config.port,
           database: config.database,
-          username: config.username,
+          // PostgreSQL always needs a user, also without a password.
+          username: config.username.isEmpty ? 'postgres' : config.username,
           password: config.password,
         ),
         settings: pg.ConnectionSettings(

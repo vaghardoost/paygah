@@ -105,7 +105,8 @@ void main() {
     await pumpApp(tester);
     await tapAndSettle(tester, 'Connect');
 
-    expect(find.text('Required'), findsNWidgets(2));
+    // Only the database: the username and password are optional.
+    expect(find.text('Required'), findsOneWidget);
     expect(driver.connectedTo, isNull);
   });
 
@@ -165,6 +166,27 @@ void main() {
     expect(find.widgetWithText(ListTile, 'shop'), findsOneWidget);
     expect(find.text('PostgreSQL · alice@localhost:5432'), findsOneWidget);
     expect(find.textContaining('No connections yet'), findsNothing);
+  });
+
+  testWidgets('connects without a username and password', (tester) async {
+    await pumpApp(tester);
+    expect(
+      find.text(DatabaseEngine.postgres.emptyUsernameHint),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, 'SQL Server');
+    expect(
+      find.text(DatabaseEngine.sqlServer.emptyUsernameHint),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field('Database'), 'shop');
+    await tapAndSettle(tester, 'Connect');
+    expect(driver.connectedTo?.username, isEmpty);
+    expect(driver.connectedTo?.password, isEmpty);
+
+    await tapAndSettle(tester, 'Disconnect');
+    expect(find.text('SQL Server · localhost:1433'), findsOneWidget);
   });
 
   testWidgets('opens a saved connection with only its password', (

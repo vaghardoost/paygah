@@ -1,6 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:mssql_connection/mssql_connection.dart';
+import 'package:mssql_connection/mssql_connection.dart' show SQLException;
+// The class that the package exports refuses an empty username or password.
+// This one, which does the work for it, accepts them. It is not part of the
+// public API, so pubspec.yaml allows only the version that this is written for.
+// ignore: implementation_imports
+import 'package:mssql_connection/src/mssql_client.dart';
 
 import '../../../core/database_failure.dart';
 import '../domain/connection_config.dart';
@@ -10,8 +16,8 @@ import '../domain/query_result.dart';
 class MssqlDriver implements DatabaseDriver {
   static const _timeout = Duration(seconds: 15);
 
-  // The package allows a single connection for the whole app.
-  final _connection = MssqlConnection.getInstance();
+  /// Null while disconnected.
+  MssqlClient? _client;
 
   @override
   Future<void> connect(ConnectionConfig config) async {
@@ -23,29 +29,40 @@ class MssqlDriver implements DatabaseDriver {
     await disconnect();
     await _checkReachable(config);
 
-    final connected = await _connection.connect(
-      ip: config.host,
-      port: '${config.port}',
-      databaseName: config.database,
+    final client = MssqlClient(
+      server: '${config.host}:${config.port}',
+      // Without a username, the native library uses the Windows account that
+      // runs the app.
       username: config.username,
       password: config.password,
-      timeoutInSeconds: _timeout.inSeconds,
       encrypt: config.sslMode == SslMode.require,
       tdsVersion: '7.4',
     );
-    if (!connected) {
-      // The session can still be open here, if only selecting the database
-      // failed.
-      await disconnect();
-      throw const ConnectionFailure(
-        'SQL Server did not accept the connection. '
-        'Check the username, password, database and SSL mode.',
+    if (!await client.connect(loginTimeoutSeconds: _timeout.inSeconds)) {
+      throw ConnectionFailure(
+        config.username.isEmpty
+            ? 'SQL Server did not accept your Windows account. '
+                  'Check that it has access, and the SSL mode.'
+            : 'SQL Server did not accept the connection. '
+                  'Check the username, password and SSL mode.',
       );
+    }
+
+    _client = client;
+    try {
+      await execute('USE [${config.database.replaceAll(']', ']]')}]');
+    } on QueryFailure catch (failure) {
+      await disconnect();
+      throw ConnectionFailure(failure.message);
     }
   }
 
   @override
-  Future<void> disconnect() => _connection.disconnect();
+  Future<void> disconnect() async {
+    final client = _client;
+    _client = null;
+    await client?.close();
+  }
 
   @override
   Future<void> testConnection(ConnectionConfig config) async {
@@ -55,13 +72,12 @@ class MssqlDriver implements DatabaseDriver {
 
   @override
   Future<QueryResult> execute(String sql) async {
-    if (!_connection.isConnected) {
-      throw const ConnectionFailure('Not connected.');
-    }
+    final client = _client;
+    if (client == null) throw const ConnectionFailure('Not connected.');
 
     final Map<String, dynamic> result;
     try {
-      result = await _connection.getDataAsMap(sql);
+      result = jsonDecode(await client.execute(sql)) as Map<String, dynamic>;
     } on SQLException catch (e) {
       throw QueryFailure(e.message);
     }

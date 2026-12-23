@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,27 @@ void main() {
       ),
       throwsA(isA<ConnectionFailure>()),
     );
+  });
+
+  test('connects as postgres without a username', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    // Only what is sent first matters here: nothing answers, so this fails.
+    PostgresQueryService.connect(
+      ConnectionConfig(
+        engine: DatabaseEngine.postgres,
+        host: '127.0.0.1',
+        port: server.port,
+        database: 'database',
+        username: '',
+        password: '',
+        sslMode: SslMode.disable,
+      ),
+    ).ignore();
+
+    final socket = await server.first;
+    final startupMessage = latin1.decode(await socket.first);
+    socket.destroy();
+    expect(startupMessage, contains('user\u0000postgres\u0000'));
   });
 
   group(

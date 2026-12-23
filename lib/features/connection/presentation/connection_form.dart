@@ -220,9 +220,9 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
         _Field(
           label: 'Username',
           controller: _username,
-          validator: _validateRequired,
+          helperText: _engine.emptyUsernameHint,
         ),
-        // Optional: PostgreSQL can be set up to not ask for one.
+        // Optional, like the username: not every server asks for one.
         _Field(
           label: 'Password',
           controller: _password,
@@ -280,6 +280,7 @@ class _Field extends StatelessWidget {
     required this.label,
     required this.controller,
     this.focusNode,
+    this.helperText,
     this.validator,
     this.obscureText = false,
   });
@@ -287,6 +288,7 @@ class _Field extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final FocusNode? focusNode;
+  final String? helperText;
   final FormFieldValidator<String>? validator;
   final bool obscureText;
 
@@ -299,7 +301,7 @@ class _Field extends StatelessWidget {
       obscureText: obscureText,
       autocorrect: false,
       enableSuggestions: false,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: label, helperText: helperText),
     );
   }
 }
