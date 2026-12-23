@@ -87,6 +87,32 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# mssql_connection needs the FreeTDS DLLs it ships, but it is not a Flutter
+# plugin, so they are not bundled automatically. Copy them from the package to
+# the folder of the executable.
+set(PACKAGE_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/../.dart_tool/package_config.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PACKAGE_CONFIG}")
+file(READ "${PACKAGE_CONFIG}" PACKAGE_CONFIG_JSON)
+if(NOT PACKAGE_CONFIG_JSON MATCHES
+   "\"name\": *\"mssql_connection\",[^}]*\"rootUri\": *\"file:///([^\"]+)\"")
+  message(FATAL_ERROR "mssql_connection is missing from ${PACKAGE_CONFIG}")
+endif()
+set(MSSQL_PACKAGE_DIR "${CMAKE_MATCH_1}")
+# The path is percent-encoded, for example if the user name contains a space.
+while(MSSQL_PACKAGE_DIR MATCHES "%([0-9A-Fa-f][0-9A-Fa-f])")
+  set(ENCODED_CHAR "${CMAKE_MATCH_0}")
+  math(EXPR CHAR_CODE "0x${CMAKE_MATCH_1}")
+  string(ASCII ${CHAR_CODE} DECODED_CHAR)
+  string(REPLACE "${ENCODED_CHAR}" "${DECODED_CHAR}"
+    MSSQL_PACKAGE_DIR "${MSSQL_PACKAGE_DIR}")
+endwhile()
+install(FILES
+  "${MSSQL_PACKAGE_DIR}/windows/Libraries/bin/sybdb.dll"
+  "${MSSQL_PACKAGE_DIR}/windows/Libraries/bin/libcrypto-1_1-x64.dll"
+  "${MSSQL_PACKAGE_DIR}/windows/Libraries/bin/libssl-1_1-x64.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

@@ -1,17 +1,40 @@
-# paygah
+# Paygah
 
-an application to manage visually databases
+A desktop database manager for PostgreSQL and SQL Server, built with Flutter.
 
-## Getting Started
+So far it can test and open a connection, and list schemas and tables.
 
-This project is a starting point for a Flutter application.
+## Run
 
-A few resources to get you started if this is your first Flutter project:
+You need Windows x64, Flutter 3.50.2 or later (stable), and Visual Studio with
+the "Desktop development with C++" workload.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d windows
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## SQL Server notes
+
+- TCP/IP must be enabled on the server. For a named instance, enter its TCP port.
+- Only SQL Server logins (username and password) are supported.
+- SSL encrypts the connection, but `mssql_connection` cannot verify the server
+  certificate. PostgreSQL supports both.
+- The FreeTDS DLLs of `mssql_connection` are copied next to the executable by
+  `windows/CMakeLists.txt`.
+
+## Structure
+
+```
+lib/
+  core/            failures shared by all features
+  features/
+    connection/    domain, PostgreSQL and SQL Server drivers, connection form
+    workspace/     main layout and the schema sidebar
+```
+
+`DatabaseDriver`, in `features/connection/domain`, is the boundary to the
+databases. SQL and database packages are used only by its implementations in
+`features/connection/data`.
