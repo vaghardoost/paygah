@@ -128,30 +128,41 @@ class PostgresQueryService {
     messages.send(requests.sendPort);
   }
 
-  static Future<pg.Connection> _open(ConnectionConfig config) {
-    return _mapErrors(
-      () => pg.Connection.open(
-        pg.Endpoint(
-          host: config.host,
-          port: config.port,
-          database: config.database,
-          // The same defaults as psql. Every connection needs the name of a
-          // role, which is the name of the operating system user if not given.
-          username: config.username.isEmpty
-              ? Platform.environment[Platform.isWindows ? 'USERNAME' : 'USER']
-              : config.username,
-          // PostgreSQL has no empty passwords: a role has one or it does not.
-          password: config.password.isEmpty ? null : config.password,
+  static Future<pg.Connection> _open(ConnectionConfig config) async {
+    // The same default as psql. Every connection needs the name of a role, which
+    // is the name of the operating system user if not given.
+    final username = config.username.isEmpty
+        ? Platform.environment[Platform.isWindows ? 'USERNAME' : 'USER']
+        : config.username;
+    try {
+      return await _mapErrors(
+        () => pg.Connection.open(
+          pg.Endpoint(
+            host: config.host,
+            port: config.port,
+            database: config.database,
+            username: username,
+            // PostgreSQL has no empty passwords: a role has one or it does not.
+            password: config.password.isEmpty ? null : config.password,
+          ),
+          settings: pg.ConnectionSettings(
+            sslMode: switch (config.sslMode) {
+              SslMode.disable => pg.SslMode.disable,
+              SslMode.require => pg.SslMode.require,
+              SslMode.verifyFull => pg.SslMode.verifyFull,
+            },
+          ),
         ),
-        settings: pg.ConnectionSettings(
-          sslMode: switch (config.sslMode) {
-            SslMode.disable => pg.SslMode.disable,
-            SslMode.require => pg.SslMode.require,
-            SslMode.verifyFull => pg.SslMode.verifyFull,
-          },
-        ),
-      ),
-    );
+      );
+    } on AuthenticationFailure catch (failure) {
+      if (config.username.isNotEmpty) rethrow;
+      // The server reports a role that does not exist as a wrong password.
+      throw AuthenticationFailure(
+        '${failure.message}\n'
+        'The username is empty, so your computer user name was used. The role '
+        'on the server may have another name, often "postgres".',
+      );
+    }
   }
 
   static Future<QueryResult> _execute(

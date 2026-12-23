@@ -44,7 +44,8 @@ On macOS the file is in the container of the app, in `~/Library/Containers`.
 - Every connection uses the name of a role. Without a username, the app uses the
   name of your computer user, like `psql`. This works only if the server has a
   role with that name that may log in. The first role of a server is often named
-  `postgres`; enter that name to use it.
+  `postgres`; enter that name to use it. The Windows installer of PostgreSQL
+  creates that role, with the password you chose during the installation.
 - Without a password, the app connects only if the server does not ask for one,
   which depends on its `pg_hba.conf`.
 

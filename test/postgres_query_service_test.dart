@@ -60,7 +60,11 @@ void main() {
     expect(startupMessage, contains('user\u0000$user\u0000'));
   });
 
-  test('reports a server that asks for a missing password', () async {
+  /// Connects without a password to a server that asks for one.
+  Future<void> expectFailure({
+    required String username,
+    required Matcher message,
+  }) async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final failure = expectLater(
       PostgresQueryService.connect(
@@ -69,12 +73,18 @@ void main() {
           host: '127.0.0.1',
           port: server.port,
           database: 'database',
-          username: 'username',
+          username: username,
           password: '',
           sslMode: SslMode.disable,
         ),
       ),
-      throwsA(isA<AuthenticationFailure>()),
+      throwsA(
+        isA<AuthenticationFailure>().having(
+          (failure) => failure.message,
+          'message',
+          message,
+        ),
+      ),
     );
 
     final socket = await server.first;
@@ -89,6 +99,17 @@ void main() {
     ]);
     await failure;
     socket.destroy();
+  }
+
+  test('reports a server that asks for a missing password', () async {
+    await expectFailure(
+      username: 'alice',
+      message: equals('The server asks for a password.'),
+    );
+  });
+
+  test('explains a failed login without a username', () async {
+    await expectFailure(username: '', message: contains('username is empty'));
   });
 
   group(
