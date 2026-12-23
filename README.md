@@ -3,7 +3,12 @@
 A desktop database manager for PostgreSQL and SQL Server, built with Flutter.
 
 So far it can test and open a connection, remember it for the next time, and
-list schemas and tables.
+show what is in the database:
+
+- **Overview**: the server, and what each schema contains.
+- **Table Editor**: choose a schema, then open its tables and views in tabs.
+  Sort and filter the rows, follow foreign keys, and see the SQL definition.
+  The rows cannot be edited yet.
 
 ## Run
 
@@ -49,12 +54,18 @@ On macOS the file is in the container of the app, in `~/Library/Containers`.
 - Without a password, the app connects only if the server does not ask for one,
   which depends on its `pg_hba.conf`.
 
+- The definition of a table is put together by the app, because PostgreSQL does
+  not keep it. Triggers, policies, privileges and storage settings are missing.
+- Above a million rows, the number of records is the estimate of the server.
+
 ## SQL Server notes
 
 - TCP/IP must be enabled on the server. For a named instance, enter its TCP port.
 - Without a username, the app signs in with your Windows account.
 - SSL encrypts the connection, but `mssql_connection` cannot verify the server
   certificate. PostgreSQL supports both.
+- Only views have a definition. Above a million rows, the number of records is
+  the estimate of the server.
 - The FreeTDS DLLs of `mssql_connection` are copied next to the executable by
   `windows/CMakeLists.txt`.
 
@@ -64,17 +75,21 @@ On macOS the file is in the container of the app, in `~/Library/Containers`.
 lib/
   routing/         AppRouter with all paths, and one file per page
   theme/           colors, the light theme, and the dark one of the entry page
-  base_widgets/    reusable widgets: AppButton and AppForm
+  base_widgets/    reusable widgets: AppButton, AppForm and AppLoadError
   core/            the SQLite database and failures, shared by all features
   features/
     connection/    domain, PostgreSQL and SQL Server drivers, saved
                    connections, and the entry page with the connection form
-    workspace/     main layout, schema sidebar and overview
+    table_editor/  schemas, tables and views, and their rows
+    workspace/     main layout with the top bar and navigation, and the overview
 ```
 
 PostgreSQL queries run in a background isolate, in `PostgresQueryService`. Its
 tests need a server, and are skipped unless you set `PGHOST` (and `PGPORT`,
 `PGDATABASE`, `PGUSER` and `PGPASSWORD` if needed). They only read data.
+
+To add a section to the navigation, add it to `WorkspaceSection` and give it a
+route in `workspace_route.dart`.
 
 `DatabaseDriver`, in `features/connection/domain`, is the boundary to the
 databases. Their SQL and packages are used only in `features/connection/data`.

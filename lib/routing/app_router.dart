@@ -8,10 +8,12 @@ import 'workspace_route.dart';
 /// The paths of all pages, and the router that shows them.
 ///
 /// To add a page, define its path here, configure it in its own file in this
-/// directory, and list it in [create].
+/// directory, and list it in [create]. A page that needs a connection belongs in
+/// `workspace_route.dart` instead.
 abstract final class AppRouter {
   static const connection = '/connection';
-  static const workspace = '/workspace';
+  static const overview = '/overview';
+  static const tableEditor = '/table-editor';
 
   static GoRouter create(Ref ref) {
     final router = GoRouter(

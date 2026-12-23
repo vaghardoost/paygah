@@ -12,7 +12,7 @@ GoRoute connectionRoute(Ref ref) => GoRoute(
   path: AppRouter.connection,
   redirect: (_, _) => ref.read(connectionControllerProvider) == null
       ? null
-      : AppRouter.workspace,
+      : AppRouter.tableEditor,
   pageBuilder: (_, state) => NoTransitionPage(
     key: state.pageKey,
     child: Theme(data: AppTheme.dark, child: const ConnectionPage()),

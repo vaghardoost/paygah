@@ -11,6 +11,8 @@ class PaygahApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Paygah',
+      // It would cover the button at the top right.
+      debugShowCheckedModeBanner: false,
       // The connection page has its own theme, set in its route.
       theme: AppTheme.light,
       routerConfig: ref.watch(appRouterProvider),

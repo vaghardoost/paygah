@@ -1,5 +1,7 @@
 import 'connection_config.dart';
 import 'query_result.dart';
+import 'relation.dart';
+import 'row_query.dart';
 
 /// Access to one database engine.
 ///
@@ -22,5 +24,24 @@ abstract interface class DatabaseDriver {
   /// Lists the schemas of the connected database, without system schemas.
   Future<List<String>> listSchemas();
 
-  Future<List<String>> listTables(String schema);
+  /// Lists the tables and views of [schema] by name.
+  Future<List<Relation>> listRelations(String schema);
+
+  /// Lists the columns of [relation] in the order of its definition.
+  Future<List<RelationColumn>> listColumns(Relation relation);
+
+  /// Returns one page of rows, with the values of [columns] as text.
+  ///
+  /// Null stands for the null of the database. Very long values are cut off.
+  Future<List<List<String?>>> fetchRows(
+    Relation relation,
+    List<RelationColumn> columns,
+    RowQuery query,
+  );
+
+  /// Counts the rows of [relation] that match [filters].
+  Future<RowCount> countRows(Relation relation, List<RowFilter> filters);
+
+  /// Returns the SQL that creates [relation].
+  Future<String> getDefinition(Relation relation);
 }

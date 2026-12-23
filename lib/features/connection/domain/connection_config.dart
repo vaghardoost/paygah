@@ -12,6 +12,7 @@ enum DatabaseEngine {
   postgres(
     'PostgreSQL',
     defaultPort: 5432,
+    defaultSchema: 'public',
     emptyUsernameHint: 'Leave empty to use your computer user name as the role',
     sslModes: SslMode.values,
   ),
@@ -21,6 +22,7 @@ enum DatabaseEngine {
   sqlServer(
     'SQL Server',
     defaultPort: 1433,
+    defaultSchema: 'dbo',
     emptyUsernameHint: 'Leave empty to use your Windows account',
     sslModes: [SslMode.disable, SslMode.require],
   );
@@ -28,12 +30,16 @@ enum DatabaseEngine {
   const DatabaseEngine(
     this.label, {
     required this.defaultPort,
+    required this.defaultSchema,
     required this.emptyUsernameHint,
     required this.sslModes,
   });
 
   final String label;
   final int defaultPort;
+
+  /// The schema of new tables, unless the user chooses another one.
+  final String defaultSchema;
 
   /// Tells the user how the driver connects without a username.
   final String emptyUsernameHint;

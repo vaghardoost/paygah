@@ -1,90 +1,24 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:paygah/app.dart';
 import 'package:paygah/core/database_failure.dart';
-import 'package:paygah/features/connection/data/database_driver_provider.dart';
-import 'package:paygah/features/connection/data/sqlite_connection_repository.dart';
 import 'package:paygah/features/connection/domain/connection_config.dart';
-import 'package:paygah/features/connection/domain/connection_repository.dart';
-import 'package:paygah/features/connection/domain/database_driver.dart';
-import 'package:paygah/features/connection/domain/query_result.dart';
 import 'package:paygah/features/connection/presentation/connection_page.dart';
+import 'package:paygah/features/table_editor/presentation/table_editor_page.dart';
 import 'package:paygah/features/workspace/presentation/workspace_page.dart';
 import 'package:paygah/routing/app_router.dart';
 
-class _FakeDriver implements DatabaseDriver {
-  DatabaseFailure? failure;
-  ConnectionConfig? connectedTo;
-  ConnectionConfig? tested;
-
-  @override
-  Future<void> connect(ConnectionConfig config) async {
-    if (failure case final failure?) throw failure;
-    connectedTo = config;
-  }
-
-  @override
-  Future<void> disconnect() async => connectedTo = null;
-
-  @override
-  Future<void> testConnection(ConnectionConfig config) async {
-    if (failure case final failure?) throw failure;
-    tested = config;
-  }
-
-  @override
-  Future<QueryResult> execute(String sql) => throw UnimplementedError();
-
-  @override
-  Future<List<String>> listSchemas() async => ['public', 'sales'];
-
-  @override
-  Future<List<String>> listTables(String schema) async => ['${schema}_table'];
-}
-
-class _FakeRepository implements ConnectionRepository {
-  final profiles = <ConnectionProfile>[];
-  StorageFailure? failure;
-
-  @override
-  Future<List<ConnectionProfile>> list() async => [...profiles];
-
-  @override
-  Future<void> save(ConnectionProfile profile) async {
-    if (failure case final failure?) throw failure;
-    profiles.add(profile);
-  }
-}
+import 'fakes.dart';
 
 void main() {
-  late _FakeDriver driver;
-  late _FakeRepository repository;
+  late FakeDriver driver;
+  late FakeRepository repository;
 
   setUp(() {
-    driver = _FakeDriver();
-    repository = _FakeRepository();
+    driver = FakeDriver();
+    repository = FakeRepository();
   });
-
-  Future<void> pumpApp(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseDriverProvider.overrideWith((ref, engine) => driver),
-          connectionRepositoryProvider.overrideWith((ref) => repository),
-        ],
-        retry: (_, _) => null,
-        child: const PaygahApp(),
-      ),
-    );
-    // Loads the saved connections.
-    await tester.pumpAndSettle();
-  }
 
   Finder field(String label) => find.widgetWithText(TextFormField, label);
 
@@ -94,15 +28,10 @@ void main() {
     await tester.enterText(field('Password'), 'secret');
   }
 
-  Future<void> tapAndSettle(WidgetTester tester, String text) async {
-    await tester.tap(find.text(text));
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('does not connect while required fields are empty', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await tapAndSettle(tester, 'Connect');
 
     // Only the database: the username and password are optional.
@@ -111,7 +40,7 @@ void main() {
   });
 
   testWidgets('tests a connection without connecting', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await fillForm(tester);
     await tapAndSettle(tester, 'Test connection');
 
@@ -122,7 +51,7 @@ void main() {
 
   testWidgets('shows the failure when connecting fails', (tester) async {
     driver.failure = const AuthenticationFailure('Wrong password');
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await fillForm(tester);
     await tapAndSettle(tester, 'Connect');
 
@@ -135,18 +64,12 @@ void main() {
     expect(find.text('Wrong password'), findsNothing);
   });
 
-  testWidgets('lists schemas and tables, and disconnects', (tester) async {
-    await pumpApp(tester);
+  testWidgets('disconnects', (tester) async {
+    await pumpApp(tester, driver, repository);
     await fillForm(tester);
     await tapAndSettle(tester, 'Connect');
-
-    expect(find.text('public'), findsOneWidget);
-    expect(find.text('sales'), findsOneWidget);
-    expect(find.text('sales_table'), findsNothing);
-
-    await tapAndSettle(tester, 'sales');
-    expect(find.text('sales_table'), findsOneWidget);
-    expect(find.text('public_table'), findsNothing);
+    expect(find.byType(TableEditorPage), findsOneWidget);
+    expect(driver.connectedTo, isNotNull);
 
     await tapAndSettle(tester, 'Disconnect');
     expect(find.text('Add a database'), findsOneWidget);
@@ -154,7 +77,7 @@ void main() {
   });
 
   testWidgets('lists a database after connecting to it', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     expect(find.textContaining('No connections yet'), findsOneWidget);
 
     await fillForm(tester);
@@ -169,7 +92,7 @@ void main() {
   });
 
   testWidgets('connects without a username and password', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     expect(
       find.text(DatabaseEngine.postgres.emptyUsernameHint),
       findsOneWidget,
@@ -202,7 +125,7 @@ void main() {
         sslMode: SslMode.disable,
       ),
     );
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await tapAndSettle(tester, 'crm');
     expect(find.text('Connect to crm'), findsOneWidget);
 
@@ -232,7 +155,7 @@ void main() {
         sslMode: SslMode.require,
       ),
     );
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     expect(find.text('New connection'), findsNothing);
     await tapAndSettle(tester, 'crm');
     await tapAndSettle(tester, 'New connection');
@@ -246,7 +169,7 @@ void main() {
     tester,
   ) async {
     repository.failure = const StorageFailure('Disk full.');
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await fillForm(tester);
     await tapAndSettle(tester, 'Connect');
 
@@ -257,7 +180,7 @@ void main() {
   testWidgets('keeps the values of the form when the window gets narrow', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await fillForm(tester);
     tester.view.physicalSize = const Size(600, 900);
     await tester.pumpAndSettle();
@@ -267,10 +190,10 @@ void main() {
   });
 
   testWidgets('only opens the workspace while connected', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     GoRouter.of(
       tester.element(find.byType(ConnectionPage)),
-    ).go(AppRouter.workspace);
+    ).go(AppRouter.overview);
     await tester.pumpAndSettle();
     expect(find.byType(ConnectionPage), findsOneWidget);
     expect(find.byType(WorkspacePage), findsNothing);
@@ -288,7 +211,7 @@ void main() {
   testWidgets('SQL Server changes the port and hides unsupported SSL modes', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, driver, repository);
     await tapAndSettle(tester, SslMode.require.label);
     await tapAndSettle(tester, SslMode.verifyFull.label);
 

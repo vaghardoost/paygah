@@ -1,33 +1,50 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../base_widgets/app_button.dart';
+import '../../../theme/app_colors.dart';
 import '../../connection/presentation/connection_controller.dart';
-import 'schema_providers.dart';
-import 'schema_sidebar.dart';
 
+/// The pages of the workspace, in the order of their routes.
+enum WorkspaceSection {
+  overview('Overview', Icons.home_outlined),
+  tableEditor('Table Editor', Icons.table_chart_outlined);
+
+  const WorkspaceSection(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// The frame around all pages that need a connection: the connected database
+/// at the top, and the navigation on the side.
 class WorkspacePage extends StatelessWidget {
-  const WorkspacePage({super.key, required this.connection});
+  const WorkspacePage({
+    super.key,
+    required this.connection,
+    required this.navigationShell,
+  });
 
   final ActiveConnection connection;
+
+  /// Shows the page of the current section, and changes the section.
+  final StatefulNavigationShell navigationShell;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Row(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: 260, child: SchemaSidebar(connection: connection)),
-          const VerticalDivider(width: 1),
+          _TopBar(connection),
+          const Divider(height: 1),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
               children: [
-                _TopBar(connection),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: _Overview(connection),
-                ),
-                // The rest of the content area, empty for now.
+                _Navigation(navigationShell),
+                const VerticalDivider(width: 1),
+                Expanded(child: navigationShell),
               ],
             ),
           ),
@@ -38,101 +55,173 @@ class WorkspacePage extends StatelessWidget {
 }
 
 /// Shows where the user is: the server and the database.
-class _TopBar extends StatelessWidget {
+class _TopBar extends ConsumerWidget {
   const _TopBar(this.connection);
 
   final ActiveConnection connection;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData(colorScheme: colors, textTheme: texts) = Theme.of(context);
     return Container(
-      height: 56,
+      height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      alignment: Alignment.centerLeft,
-      child: Text.rich(
-        TextSpan(
-          text: '${connection.host}  /  ',
-          style: TextStyle(color: colors.onSurfaceVariant),
-          children: [
-            TextSpan(
-              text: connection.database,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: colors.primary,
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
             ),
-          ],
-        ),
-        style: texts.bodyLarge,
-        overflow: TextOverflow.ellipsis,
+            child: Icon(Icons.storage, size: 16, color: colors.onPrimary),
+          ),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: 'Paygah  /  ${connection.host}  /  ',
+                style: TextStyle(color: colors.onSurfaceVariant),
+                children: [
+                  TextSpan(
+                    text: connection.database,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              style: texts.bodyLarge,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Icon(Icons.circle, size: 8, color: colors.success),
+          Text(connection.engine.label),
+          AppButton.outlined(
+            label: 'Disconnect',
+            onPressed: ref
+                .read(connectionControllerProvider.notifier)
+                .disconnect,
+          ),
+        ],
       ),
     );
   }
 }
 
-/// A row of cards with facts about the connected database.
-class _Overview extends ConsumerWidget {
-  const _Overview(this.connection);
+class _Navigation extends StatefulWidget {
+  const _Navigation(this.navigationShell);
 
-  final ActiveConnection connection;
+  final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Without the value of the previous connection.
-    final schemas = ref.watch(schemasProvider).unwrapPrevious().value;
-    return Row(
-      spacing: 12,
-      children: [
-        _FactCard(Icons.memory, 'Engine', connection.engine.label),
-        _FactCard(Icons.dns_outlined, 'Server', connection.host),
-        _FactCard(Icons.storage_outlined, 'Database', connection.database),
-        _FactCard(
-          Icons.folder_outlined,
-          'Schemas',
-          // Unknown while loading, or when that failed.
-          schemas == null ? '–' : '${schemas.length}',
-        ),
-      ],
-    );
-  }
+  State<_Navigation> createState() => _NavigationState();
 }
 
-class _FactCard extends StatelessWidget {
-  const _FactCard(this.icon, this.label, this.value);
+class _NavigationState extends State<_Navigation> {
+  /// Below this width, the labels take too much space from the page.
+  static const _minWindowWidth = 1000;
 
-  final IconData icon;
-  final String label;
-  final String value;
+  bool _isExpanded = true;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData(colorScheme: colors, textTheme: texts) = Theme.of(context);
-    return Expanded(
-      child: Card(
+    final colors = Theme.of(context).colorScheme;
+    final canExpand = MediaQuery.widthOf(context) >= _minWindowWidth;
+    final isExpanded = _isExpanded && canExpand;
+    return Material(
+      color: colors.surfaceContainer,
+      child: SizedBox(
+        width: isExpanded ? 200 : 56,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(8),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
             children: [
-              Icon(icon, size: 20, color: colors.secondary),
-              Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: texts.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+              for (final section in WorkspaceSection.values)
+                _NavigationItem(
+                  section,
+                  isExpanded: isExpanded,
+                  isSelected:
+                      section.index == widget.navigationShell.currentIndex,
+                  onTap: () => widget.navigationShell.goBranch(section.index),
                 ),
-              ),
-              Text(
-                value,
-                overflow: TextOverflow.ellipsis,
-                style: texts.titleLarge,
-              ),
+              const Spacer(),
+              if (canExpand)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    tooltip: isExpanded
+                        ? 'Collapse navigation'
+                        : 'Expand navigation',
+                    iconSize: 18,
+                    icon: Icon(
+                      isExpanded
+                          ? Icons.keyboard_double_arrow_left
+                          : Icons.keyboard_double_arrow_right,
+                    ),
+                    onPressed: () => setState(() => _isExpanded = !_isExpanded),
+                  ),
+                ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NavigationItem extends StatelessWidget {
+  const _NavigationItem(
+    this.section, {
+    required this.isExpanded,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final WorkspaceSection section;
+  final bool isExpanded;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData(colorScheme: colors, textTheme: texts) = Theme.of(context);
+    final color = isSelected ? colors.onSurface : colors.onSurfaceVariant;
+    const radius = BorderRadius.all(Radius.circular(8));
+    final item = Material(
+      color: isSelected ? colors.surface : Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            spacing: 12,
+            children: [
+              Icon(section.icon, size: 20, color: color),
+              if (isExpanded)
+                Expanded(
+                  child: Text(
+                    section.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: texts.bodyMedium?.copyWith(
+                      color: color,
+                      fontWeight: isSelected ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      selected: isSelected,
+      child: isExpanded ? item : Tooltip(message: section.label, child: item),
     );
   }
 }
